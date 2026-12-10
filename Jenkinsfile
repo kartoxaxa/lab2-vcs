@@ -4,7 +4,8 @@ pipeline {
     environment {
         PROJECT_NAME = 'lab2-vcs'
         PYTHON_VERSION = '3.11'
-        PATH = "C:\\Program Files\\Git\\bin;C:\\Program Files\\Git\\usr\\bin;${env.PATH}"
+        PY = 'C:\\Users\\Kartoxa\\AppData\\Local\\Programs\\Python\\Python311\\python.exe'
+        CURL = 'C:\\Windows\\System32\\curl.exe'
     }
 
     stages {
@@ -17,17 +18,17 @@ pipeline {
         stage('Setup') {
             steps {
                 echo 'Установка зависимостей...'
-                sh 'pip install -r requirements.txt || true'
+                bat '"%PY%" -m pip install -r requirements.txt || exit /b 0'
             }
         }
         stage('Lint') {
             steps {
                 echo 'Статический анализ...'
-                sh 'pip install pylint flake8 mypy bandit || true'
-                sh 'pylint payment_app tests --fail-under=7.0 || true'
-                sh 'flake8 payment_app tests --max-line-length=100 || true'
-                sh 'mypy payment_app || true'
-                sh 'bandit -r payment_app -f json -o bandit_report.json || true'
+                bat '"%PY%" -m pip install pylint flake8 mypy bandit || exit /b 0'
+                bat '"%PY%" -m pylint payment_app tests --fail-under=7.0 || exit /b 0'
+                bat '"%PY%" -m flake8 payment_app tests --max-line-length=100 || exit /b 0'
+                bat '"%PY%" -m mypy payment_app || exit /b 0'
+                bat '"%PY%" -m bandit -r payment_app -f json -o bandit_report.json || exit /b 0'
             }
             post {
                 always {
@@ -38,7 +39,7 @@ pipeline {
         stage('Test') {
             steps {
                 echo 'Запуск тестов...'
-                sh 'pip install pytest && pytest || true'
+                bat '"%PY%" -m pytest || exit /b 0'
             }
         }
         // При срабатывании алерта InstanceDown webhook Alertmanager запускает job Rollback:
@@ -46,14 +47,14 @@ pipeline {
         stage('Smoke Test') {
             steps {
                 echo 'Smoke Test: проверка /health и метрики up...'
-                sh 'curl -f http://localhost:8000/health || exit 1'
-                sh 'python scripts/check_metrics.py || exit 1'
+                bat '"%CURL%" -f http://localhost:8000/health || exit /b 1'
+                bat '"%PY%" scripts\\check_metrics.py || exit /b 1'
             }
         }
         stage('Archive') {
             steps {
                 echo 'Сохранение артефакта...'
-                sh 'mkdir -p artifacts && echo "Build ${BUILD_NUMBER}" > artifacts/build.txt'
+                bat 'if not exist artifacts mkdir artifacts && echo Build %BUILD_NUMBER% > artifacts\\build.txt'
                 archiveArtifacts artifacts: 'artifacts/**', allowEmptyArchive: true
             }
         }
