@@ -40,6 +40,15 @@ pipeline {
                 sh 'pip install pytest && pytest || true'
             }
         }
+        // При срабатывании алерта InstanceDown webhook Alertmanager запускает job Rollback:
+        // checkout предыдущего успешного коммита и повторный deploy приложения.
+        stage('Smoke Test') {
+            steps {
+                echo 'Smoke Test: проверка /health и метрики up...'
+                sh 'curl -f http://localhost:8000/health || exit 1'
+                sh 'python scripts/check_metrics.py || exit 1'
+            }
+        }
         stage('Archive') {
             steps {
                 echo 'Сохранение артефакта...'
