@@ -4,7 +4,7 @@ pipeline {
     environment {
         PROJECT_NAME = 'lab2-vcs'
         PYTHON_VERSION = '3.11'
-        PATH = "C:\\Program Files\\Git\\bin;${env.PATH}"
+        PATH = "C:\\Program Files\\Git\\bin;C:\\Program Files\\Git\\usr\\bin;${env.PATH}"
     }
 
     stages {
